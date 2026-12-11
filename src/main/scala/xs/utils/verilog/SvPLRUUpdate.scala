@@ -39,26 +39,29 @@ object SvPLRUUpdateImpl extends VlogModule {
        |module ${ctx.selfName} #(
        |  parameter integer WAYS = 4
        |) (
-       |  input  wire  [WAYS - 2:0]         io_raw_state,
-       |  input  wire  [$$clog2(WAYS) - 1:0] io_touch_way,
-       |  output logic [WAYS - 2:0]         io_next_state
+       |  input  wire [WAYS - 2:0]         io_raw_state,
+       |  input  wire [$$clog2(WAYS) - 1:0] io_touch_way,
+       |  output wire [WAYS - 2:0]         io_next_state
        |);
        |  localparam integer WAY_BITS = (WAYS > 1) ? $$clog2(WAYS) : 1;
        |
+       |  // Map (level, prefix) to the rocket-chip PLRU state-bit index. All callers pass
+       |  // generate-time constants, so this is evaluated entirely at elaboration time.
        |  function automatic integer plru_node_pos(input integer level, input integer prefix);
-       |    integer pos;
-       |    integer span;
+       |    integer pos_stage  [WAY_BITS];
+       |    integer span_stage [WAY_BITS];
        |    begin
-       |      pos  = WAYS - 2;
-       |      span = WAYS;
+       |      pos_stage[0]  = WAYS - 2;
+       |      span_stage[0] = WAYS;
        |      for (integer j = 0; j < level; j++) begin
-       |        if (((prefix >> (level - 1 - j)) & 1) != 0)
-       |          pos = pos - 1;
-       |        else
-       |          pos = pos - span / 2;
-       |        span = span / 2;
+       |        if (((prefix >> (level - 1 - j)) & 1) != 0) begin
+       |          pos_stage[j + 1] = pos_stage[j] - 1;
+       |        end else begin
+       |          pos_stage[j + 1] = pos_stage[j] - span_stage[j] / 2;
+       |        end
+       |        span_stage[j + 1] = span_stage[j] / 2;
        |      end
-       |      plru_node_pos = pos;
+       |      plru_node_pos = pos_stage[level];
        |    end
        |  endfunction
        |
@@ -66,24 +69,21 @@ object SvPLRUUpdateImpl extends VlogModule {
        |    if (WAYS < 2 || (WAYS & (WAYS - 1)) != 0) begin : gen_invalid_ways
        |      $$error("SvPLRUUpdate: WAYS must be a power of two greater than one");
        |    end else begin : gen_valid_ways
-       |      wire [WAYS - 2:0] next_state;
-       |
-       |      for (genvar n = 0; n < WAYS - 1; n++) begin : gen_node//一个一个节点扫描
+       |      // Scan one storage node per generate iteration; LEVEL == 0 is the root.
+       |      for (genvar n = 0; n < WAYS - 1; n++) begin : gen_node
        |        localparam integer LEVEL  = $$clog2(n + 2) - 1;
-       |        localparam integer PREFIX = n - ((1 << LEVEL) - 1);//该节点前面的路劲
+       |        // Path decisions from the root to this node.
+       |        localparam integer PREFIX = n - ((1 << LEVEL) - 1);
        |        localparam integer POS    = plru_node_pos(LEVEL, PREFIX);
        |
        |        if (LEVEL == 0) begin : gen_root
-       |          assign next_state[POS] = !io_touch_way[WAY_BITS - 1];
+       |          assign io_next_state[POS] = !io_touch_way[WAY_BITS - 1];
        |        end else begin : gen_branch
        |          wire on_path;
        |          assign on_path = (io_touch_way[WAY_BITS - 1 : WAY_BITS - LEVEL] == LEVEL'(PREFIX));
-       |          assign next_state[POS] = on_path ? !io_touch_way[WAY_BITS - 1 - LEVEL]
-       |                                           : io_raw_state[POS];
+       |          assign io_next_state[POS] = on_path ? !io_touch_way[WAY_BITS - 1 - LEVEL] : io_raw_state[POS];
        |        end
        |      end
-       |
-       |      always_comb io_next_state = next_state;
        |    end
        |  endgenerate
        |endmodule
