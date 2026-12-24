@@ -23,3 +23,18 @@ case class Multicycle (
     strQueue.toSeq.mkString(" ")
   }
 }
+
+case class FalsePath (
+  from:Option[ObjectHelper]    = None,
+  to:Option[ObjectHelper]      = None,
+  through:Option[ObjectHelper] = None,
+) extends ConstrStmt {
+  override def toString:String = {
+    val strQueue = new mutable.Queue[String]()
+    strQueue.addOne(s"set_false_path")
+    from.foreach(s => strQueue.addOne(s"-from $s"))
+    to.foreach(s => strQueue.addOne(s"-to   $s"))
+    through.foreach(s => strQueue.addOne(s"-through $s"))
+    strQueue.toSeq.mkString(" ")
+  }
+}
