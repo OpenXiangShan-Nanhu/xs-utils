@@ -20,6 +20,9 @@ class SramResetGen(
   private val resetState = RegInit(true.B)
   private val resetVal = ((0x1L << resetDelay) - 1).U(resetDelay.W)
   private val resetHold = RegInit(resetVal)
+  private val effectivePostResetDelay = (resetDelay - 2).max(0)
+  private val postResetHoldWidth = log2Ceil(effectivePostResetDelay + 1).max(1)
+  private val postResetHold = RegInit(0.U(postResetHoldWidth.W))
   private val intervalCounter = RegInit(0.U(log2Ceil(interval + 1).W))
   private val extraRst = io.extraRst.getOrElse(false.B)
 
@@ -40,17 +43,24 @@ class SramResetGen(
   when(extraRst) {
     resetCounter := (set - 1).U(setBits.W)
     resetState := true.B
+    postResetHold := 0.U
   }.elsewhen(io.wen) {
     resetCounter := Mux(resetCounter === 0.U, 0.U, resetCounter - 1.U)
     resetState := io.waddr =/= 0.U
+    when(io.waddr === 0.U) {
+      postResetHold := effectivePostResetDelay.U(postResetHoldWidth.W)
+    }
+  }.elsewhen(postResetHold.orR) {
+    postResetHold := postResetHold - 1.U
   }
 
   io.wen := resetState && !resetHold(0) && intervalCounter === 0.U
+  private val resetStateWithPostHold = resetState || postResetHold.orR
   if(interval > 1) {
     io.waddr := RegEnable(resetCounter, io.wen || resetHold(0))
-    io.resetState := RegNext(resetState || intervalCounter.orR)
+    io.resetState := RegNext(resetStateWithPostHold || intervalCounter.orR)
   } else {
     io.waddr := resetCounter
-    io.resetState := resetState
+    io.resetState := resetStateWithPostHold
   }
 }

@@ -53,6 +53,10 @@ object StaticInputBundle {
 object McpReg {
   def apply(parent: chisel3.InstanceId, obj:String, value:Int):Unit = {
     ConstrManager.registerConstr(Multicycle(value,     hold = false, start = true, from = Some(GetPins(() => s"${ConstrManager.getPath(parent)}/$obj/CK"))))
-    ConstrManager.registerConstr(Multicycle(2 * value - 1, hold = true,  start = true, from = Some(GetPins(() => s"${ConstrManager.getPath(parent)}/$obj/CK"))))
+    ConstrManager.registerConstr(Multicycle(value - 1, hold = true,  start = true, from = Some(GetPins(() => s"${ConstrManager.getPath(parent)}/$obj/CK"))))
+  }
+  def apply(parent: chisel3.InstanceId, obj:String, setup:Int, hold:Int):Unit = {
+    ConstrManager.registerConstr(Multicycle(setup, hold = false, start = true, from = Some(GetPins(() => s"${ConstrManager.getPath(parent)}/$obj/CK"))))
+    ConstrManager.registerConstr(Multicycle(hold,  hold = true,  start = true, from = Some(GetPins(() => s"${ConstrManager.getPath(parent)}/$obj/CK"))))
   }
 }

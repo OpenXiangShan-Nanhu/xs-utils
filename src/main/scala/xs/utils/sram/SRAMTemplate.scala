@@ -23,7 +23,7 @@ package xs.utils.sram
 import chisel3._
 import chisel3.util._
 import chisel3.layers._
-import xs.utils.constr.McpReg
+import xs.utils.constr.{ConstrManager, GetPins, McpReg, Multicycle}
 import xs.utils.mbist.MbistClockGateCell
 
 class SRAMBundleA(val set: Int) extends Bundle {
@@ -315,7 +315,10 @@ class SRAMTemplate[T <: Data](
       assert(!wenStretched && !renStretched, s"sleeping sram receive a request!")
     }
     if(resetStatePwr.isDefined) {
-      resetStatePwr.foreach(r => McpReg(this, "*reset_state_pwr_act_static*", resetGen.get.resetDelay - 2))
+      resetStatePwr.foreach(r => {
+        val setup = resetGen.get.resetDelay - 2
+        McpReg(this, "*reset_state_pwr_act_static*", setup, 2 * setup - 1)
+      })
     }
   }
 
