@@ -114,6 +114,7 @@ class PhyPriorityMuxGenerator[T <: Data] {
     }
     def apply(): T = {
         rev_src = src.reverse
+        sorted_src = List()
         for (i <- rev_src.indices) {
             // println(rev_src(i)._3)
             sorted_src = (rev_src(i)._1 && (if (i == rev_src.length-1) true.B else (i+1 until rev_src.length).map(j => !rev_src(j)._1).reduce(_&&_)),
