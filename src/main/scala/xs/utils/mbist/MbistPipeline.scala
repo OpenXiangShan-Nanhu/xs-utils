@@ -231,7 +231,7 @@ class MbistPipeline(level: Int, moduleName: String = s"MbistPipeline_${uniqueId}
   private val dataValid = activated & (mbist.readen | mbist.writeen)
 
   private val pipelineNodesAck =
-    if(pipelineNodes.nonEmpty) toNextPipeline.map(_.ack).reduce(_ | _) else true.B
+    if(pipelineNodes.nonEmpty) toNextPipeline.map(_.ack).reduce(_ & _) else true.B
 
   private val arrayReg = RegEnable(mbist.array, activated)
   private val reqReg = RegNext(mbist.req, false.B)
