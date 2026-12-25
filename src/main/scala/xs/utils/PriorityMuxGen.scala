@@ -58,10 +58,10 @@ class PriorityMuxGenerator[T <: Data] {
         src = (sel, in, genPortName(name)) :: src
     }
     def register(in: Seq[(Bool, T, Option[String])]) = {
-        src = in.toList.map{ case (b, t, n) => (b, t, genPortName(n)) } ::: src
+        src = in.toList.map{ case (b, t, n) => (b, t, genPortName(n)) }.reverse ::: src
     }
     def register(sel: Seq[Bool], in: Seq[T], name: Seq[Option[String]]) = {
-        src = (sel,in,name.map(genPortName)).zipped.toList ::: src
+        src = (sel,in,name.map(genPortName)).zipped.toList.reverse ::: src
     }
     def apply(): T = {
         val names = src.map(_._3)
@@ -106,11 +106,11 @@ class PhyPriorityMuxGenerator[T <: Data] {
         src = (sel, in, genPortName(name), phyPrio) :: src
     }
     def register(in: Seq[(Bool, T, Option[String], Int)]) = {
-        src = in.toList.map{ case (b, t, n, p) => (b, t, genPortName(n), p) } ::: src
+        src = in.toList.map{ case (b, t, n, p) => (b, t, genPortName(n), p) }.reverse ::: src
     }
     def register(sel: Seq[Bool], in: Seq[T], name: Seq[Option[String]], phyPrio: Seq[Int]) = {
         src = sel.zip(in.zip(name.map(genPortName).zip(phyPrio))).map { case (s, (i, (n, p))) =>
-            (s, i, n, p) }.toList ::: src
+            (s, i, n, p) }.toList.reverse ::: src
     }
     def apply(): T = {
         rev_src = src.reverse
