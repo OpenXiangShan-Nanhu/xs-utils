@@ -180,7 +180,7 @@ class SRAMTemplate[T <: Data](
   private val pwctl = Option.when(powerCtl)(Wire(new GenericSramPowerCtl))
   private val isc = if(extraHold) setup + 1 else setup // input steady cycles
   private val interval = latency.max(isc)
-  private val icg = Module(new MbistClockGateCell(isc > 1))
+  private val icg = Module(new MbistClockGateCell(interval > 1))
   private val dataWidth = gen.getWidth * way
   private val (mbistBd, array, vname) = SramHelper.genRam(
     sp = sp,
