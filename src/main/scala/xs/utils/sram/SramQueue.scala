@@ -30,8 +30,6 @@ import xs.utils.mbist.MbistPipeline
  *
  * @param gen      The type of data to queue
  * @param entries  The max number of entries in the queue
- * @param pipe     True if a single entry queue can run at full throughput (like a pipeline). The ''ready'' signals are
- *                 combinationally coupled.
  * @param flow     True if the inputs can be consumed on the same cycle (the inputs "flow" through the queue immediately).
  *                 The ''valid'' signals are coupled.
  * @param hasFlush True if generated queue requires a flush feature
@@ -52,9 +50,7 @@ class SramQueue[T <: Data](
   val hasMbist: Boolean = false,
   val suffix: String = ""
 ) extends Module {
-  require(entries > -1, "Queue must have non-negative number of entries")
-  require(entries != 0, "Use companion object Queue.apply for zero entries")
-  require(entries > 1, "SRAMQueue has one entrie that is a register, so the size must be greater than 1")
+  require(entries > 1, "SramQueue requires entries > 1")
   requireIsChiselType(gen)
 
   // io
@@ -142,12 +138,7 @@ class SramQueue[T <: Data](
 
   // io valid and ready logic
   io.deq.valid := do_flow | temp_valid | sram2temp
-  if(!pipe) {
-    io.enq.ready := !sram_full
-  }
-  else {
-    io.enq.ready := !sram_full | io.deq.ready
-  }
+  io.enq.ready := !sram_full
 
   // sram write
   sram.io.w(sram_do_enq, io.enq.bits, sram_enq_ptr.value, 1.U)
