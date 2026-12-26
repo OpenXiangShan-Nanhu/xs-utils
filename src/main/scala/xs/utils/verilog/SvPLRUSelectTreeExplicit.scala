@@ -70,8 +70,9 @@ object SvPLRUSelectTreeExplicitImpl extends VlogModule {
        |    // WAYS == 2: the root's only decision is the victim way itself.
        |    assign io_victim_way = io_select_state[0];
        |  end else begin : gen_valid_ways
-       |    wire [WAY_BITS - 1:0] path       [0:WAYS - 2];
-       |    wire [WAY_BITS - 2:0] child_path [0:WAYS - 2];
+       |    // Track dependencies per tree node to avoid a false UNOPTFLAT cycle across the two arrays.
+       |    wire [WAY_BITS - 1:0] path       [0:WAYS - 2] /* verilator split_var */;
+       |    wire [WAY_BITS - 2:0] child_path [0:WAYS - 2] /* verilator split_var */;
        |
        |    // height 0 = nodes directly above the leaves, height WAY_BITS-1 = root.
        |    // Every node is driven once; continuous assignments resolve bottom-up.
